@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <!-- Chosen Palette: Warm Soft Teal & Neutrals -->
+  <!-- Application Structure Plan: Multi-stage wizard optimized for touch tablets. FaB consists of 3 pages (10 items each) with missed question highlighting. An intermediate Icon-FES instruction section is placed before the 10 visual situation assessment items to explain evaluation rules clearly. The summary view includes Chart.js visualization and a streamlined English plain-text report listing only question numbers and marks for medical record entry. -->
+  <!-- Visualization & Content Choices: FaB & Icon-FES questionnaire items presented in touch-optimized grid steps -> Chart.js Canvas for score summary comparison -> JS dynamic DOM updates for progress tracking and simplified English report output. Confirming NO SVG or Mermaid.js used. -->
+  <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>防跌評估系統</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN for visual report summary -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary: #007079;
+      --primary-dark: #004d53;
+      --primary-light: #e6f4f5;
+      --accent: #d97706;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-size: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 650px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 320px;
+      max-height: 400px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between select-none pb-8">
+
+  <!-- 頂部標題列 -->
+  <header class="bg-[#007079] text-white py-5 px-6 text-center text-2xl md:text-3xl font-bold shadow-md tracking-wide">
+    防跌行為與跌倒信心評估系統
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- 步驟 1: FaB 跌倒行為量表 (每頁 10 題) -->
+    <section id="section-fab" class="bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-slate-200">
+      <div class="flex justify-between items-center border-b-4 border-[#007079] pb-4 mb-6">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-bold text-[#004d53]">1. 老年人跌倒行為量表 (FaB)</h2>
+          <p class="text-slate-500 text-lg mt-1">請選取平時最符合的習慣（每頁固定 10 題）</p>
+        </div>
+        <span id="fab-page-badge" class="bg-[#e6f4f5] text-[#004d53] text-xl font-extrabold px-5 py-2 rounded-full border border-[#007079]">
+          第 1 / 3 頁
+        </span>
+      </div>
+
+      <!-- 題目渲染清單容器 -->
+      <div id="fab-questions-list" class="space-y-6"></div>
+
+      <!-- 分頁控制按鈕列 -->
+      <div class="flex justify-between items-center mt-10 pt-6 border-t border-slate-200 gap-4">
+        <button id="btn-fab-prev" onclick="prevFaBPage()" class="invisible bg-slate-500 text-white font-bold text-xl px-8 py-4 rounded-2xl min-w-[160px] active:scale-95 transition">
+          上一頁
+        </button>
+        <button id="btn-fab-next" onclick="nextFaBPage()" class="bg-[#007079] text-white font-bold text-xl px-10 py-4 rounded-2xl min-w-[200px] shadow-lg active:scale-95 transition hover:bg-[#004d53]">
+          下一頁 (第 2 頁)
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟 2-A: Icon-FES 指引說明頁面 -->
+    <section id="section-icon-fes-intro" class="hidden bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-slate-200">
+      <div class="border-b-4 border-[#007079] pb-4 mb-6 text-center">
+        <h2 class="text-2xl md:text-3xl font-bold text-[#004d53]">2. 圖解版跌倒擔心程度量表 (Icon-FES)</h2>
+        <p class="text-slate-500 text-lg mt-1">評估前指引說明</p>
+      </div>
+
+      <div class="max-w-3xl mx-auto space-y-6 text-slate-800 text-xl md:text-2xl leading-relaxed p-4 md:p-6 bg-slate-50 rounded-2xl border border-slate-200">
+        <p class="font-bold text-[#007079] text-center text-2xl md:text-3xl border-b pb-4 border-slate-200">
+          「請細看以下每張圖片，並試想像你要進行這項活動。」
+        </p>
+        
+        <p class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          如果你最近沒有做這項活動（例如有人替你購物），請你指出，如果你要進行這項活動，你是否擔心自己會跌倒。
+        </p>
+        
+        <p class="font-bold text-amber-800 bg-amber-50 p-5 rounded-xl border border-amber-200 shadow-sm">
+          💡 請想像你使用慣用的助行工具。
+        </p>
+        
+        <p class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          「我們想了解你在進行以下圖片所顯示的活動時，你有多擔心自己會跌倒。就以下每一個活動，請根據你的看法，指出如果你進行這活動，你有多擔心自己會跌倒。」
+        </p>
+
+        <div class="bg-[#e6f4f5] p-6 rounded-2xl border border-[#007079]/30">
+          <p class="font-bold text-[#004d53] text-2xl mb-4">「根據以下量表選擇（出示量表）：</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center font-bold">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <span class="text-3xl block mb-1">😊</span>
+              <span class="text-slate-800">完全不擔心</span>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <span class="text-3xl block mb-1">😐</span>
+              <span class="text-slate-800">有點擔心</span>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <span class="text-3xl block mb-1">😟</span>
+              <span class="text-slate-800">頗為擔心</span>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <span class="text-3xl block mb-1">😨</span>
+              <span class="text-slate-800">非常擔心</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center mt-10 pt-6 border-t border-slate-200 gap-4">
+        <button onclick="backToFaBFromIntro()" class="bg-slate-500 text-white font-bold text-xl px-8 py-4 rounded-2xl min-w-[160px] active:scale-95 transition">
+          返回 FaB 第三頁
+        </button>
+        <button onclick="startIconFesQuestions()" class="bg-[#007079] text-white font-bold text-xl px-10 py-4 rounded-2xl min-w-[220px] shadow-lg active:scale-95 transition hover:bg-[#004d53]">
+          開始 Icon-FES 評估 →
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟 2-B: Icon-FES 圖解版跌倒擔心程度量表 (題目) -->
+    <section id="section-icon-fes" class="hidden bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-slate-200 text-center">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <span class="text-xl font-bold text-slate-500">2. 圖解版跌倒擔心程度量表 (Icon-FES)</span>
+        <span id="icon-fes-progress" class="bg-[#e6f4f5] text-[#004d53] text-xl font-bold px-4 py-1.5 rounded-full border border-[#007079]">
+          第 1 / 10 題
+        </span>
+      </div>
+
+      <!-- 超大圖片載入區 -->
+      <div id="icon-fes-img-container" class="w-full h-[420px] md:h-[500px] max-h-[55vh] bg-slate-50 rounded-2xl border-4 border-dashed border-slate-300 flex items-center justify-center overflow-hidden my-4">
+        <span id="placeholder-text" class="text-slate-400 text-2xl font-bold">[ 情境圖示載入中 ]</span>
+      </div>
+
+      <!-- 大題目標題 -->
+      <h3 id="icon-fes-question-title" class="text-3xl md:text-4xl font-extrabold text-[#004d53] my-4">
+        題目載入中...
+      </h3>
+
+      <!-- 4 個大號表情分級卡片 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 my-6">
+        <button onclick="selectIconFesScore(1)" class="scale-card border-4 border-slate-200 rounded-2xl p-4 md:p-6 bg-white hover:bg-slate-50 flex flex-col items-center transition active:scale-95">
+          <span class="w-20 h-20 rounded-full bg-yellow-200 text-5xl flex items-center justify-center border-2 border-slate-300 mb-3">😊</span>
+          <span class="text-2xl font-bold text-slate-800">完全不擔心</span>
+          <span class="text-lg text-slate-500 font-semibold mt-1">1 分</span>
+        </button>
+
+        <button onclick="selectIconFesScore(2)" class="scale-card border-4 border-slate-200 rounded-2xl p-4 md:p-6 bg-white hover:bg-slate-50 flex flex-col items-center transition active:scale-95">
+          <span class="w-20 h-20 rounded-full bg-orange-200 text-5xl flex items-center justify-center border-2 border-slate-300 mb-3">😐</span>
+          <span class="text-2xl font-bold text-slate-800">有點擔心</span>
+          <span class="text-lg text-slate-500 font-semibold mt-1">2 分</span>
+        </button>
+
+        <button onclick="selectIconFesScore(3)" class="scale-card border-4 border-slate-200 rounded-2xl p-4 md:p-6 bg-white hover:bg-slate-50 flex flex-col items-center transition active:scale-95">
+          <span class="w-20 h-20 rounded-full bg-orange-300 text-5xl flex items-center justify-center border-2 border-slate-300 mb-3">😟</span>
+          <span class="text-2xl font-bold text-slate-800">頗為擔心</span>
+          <span class="text-lg text-slate-500 font-semibold mt-1">3 分</span>
+        </button>
+
+        <button onclick="selectIconFesScore(4)" class="scale-card border-4 border-slate-200 rounded-2xl p-4 md:p-6 bg-white hover:bg-slate-50 flex flex-col items-center transition active:scale-95">
+          <span class="w-20 h-20 rounded-full bg-red-300 text-5xl flex items-center justify-center border-2 border-slate-300 mb-3">😨</span>
+          <span class="text-2xl font-bold text-slate-800">非常擔心</span>
+          <span class="text-lg text-slate-500 font-semibold mt-1">4 分</span>
+        </button>
+      </div>
+
+      <!-- Icon-FES 導航按鈕 -->
+      <div class="flex justify-between items-center mt-8 pt-4 border-t border-slate-200 gap-4">
+        <button id="btn-prev-icon" onclick="prevIconFes()" class="bg-slate-500 text-white font-bold text-xl px-8 py-4 rounded-2xl min-w-[160px] active:scale-95 transition">
+          上一頁
+        </button>
+        <button id="btn-next-icon" onclick="nextIconFes()" disabled class="bg-[#007079] disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-xl px-10 py-4 rounded-2xl min-w-[200px] shadow-lg active:scale-95 transition">
+          下一題
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟 3: 評估結果總結與視覺化報告 -->
+    <section id="section-summary" class="hidden bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-slate-200">
+      <div class="border-b-4 border-[#007079] pb-4 mb-6">
+        <h2 class="text-3xl font-extrabold text-[#004d53]">評估結果總結報告</h2>
+        <p class="text-slate-500 text-lg">系統已自動計算兩大量表得分，可直接複製英文結果文字供紀錄儲存。</p>
+      </div>
+
+      <!-- 視覺化數據圖表區 (Chart.js) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col items-center">
+          <h4 class="text-xl font-bold text-slate-700 mb-2">FaB 行為量表與 Icon-FES 得分率 (%)</h4>
+          <div class="chart-container">
+            <canvas id="summaryBarChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 flex flex-col justify-center space-y-4">
+          <div class="p-4 bg-white rounded-xl shadow-sm border border-slate-200">
+            <span class="text-slate-500 block text-base font-bold">FaB 防跌行為總分 (最高 120)</span>
+            <span id="summary-fab-score" class="text-4xl font-extrabold text-[#007079]">0 / 120</span>
+          </div>
+          <div class="p-4 bg-white rounded-xl shadow-sm border border-slate-200">
+            <span class="text-slate-500 block text-base font-bold">Icon-FES 跌倒擔心總分 (10-40)</span>
+            <span id="summary-icon-score" class="text-4xl font-extrabold text-amber-600">0 / 40</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 英文純文字輸出方塊 (僅包含題號與得分) -->
+      <div class="mb-6">
+        <label class="block font-bold text-xl text-slate-700 mb-2">英文評估明細 (適用於複製貼上病歷紀錄)：</label>
+        <textarea id="summary-text-box" readonly class="w-full h-80 p-5 bg-slate-50 border-2 border-slate-300 rounded-2xl font-mono text-lg leading-relaxed text-slate-800 focus:outline-none"></textarea>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-4">
+        <button onclick="copySummaryToClipboard()" class="bg-emerald-600 text-white font-bold text-xl px-8 py-4 rounded-2xl shadow-md active:scale-95 transition hover:bg-emerald-700">
+          複製英文結果文字
+        </button>
+        <button onclick="restartAssessment()" class="bg-slate-600 text-white font-bold text-xl px-8 py-4 rounded-2xl shadow-md active:scale-95 transition hover:bg-slate-700">
+          重新評估
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- 題目資料庫 ---
+    const fabQuestions = [
+      "1. 當在室內走動時，我會留意地上的障礙物。",
+      "2. 當地面濕滑時，我會放慢腳步。",
+      "3. 拿取高處物品時，我會使用合適且穩固的梯凳。",
+      "4. 當我感到疲倦時，我會稍作休息才繼續活動。",
+      "5. 當走樓梯時，我一定會握住扶手。",
+      "6. 我會穿著合腳且防滑的鞋子。",
+      "7. 在光線不足的地方，我會先開燈再走動。",
+      "8. 轉身或改變方向時，我會慢慢轉動身體。",
+      "9. 我避免攜帶過重或阻礙視線的物品走動。",
+      "10. 坐下或站起時，我會確認站穩後才走動。",
+      "11. 在浴室時，我會使用防滑墊或扶手。",
+      "12. 我會定期檢查我的眼鏡度數是否適當。",
+      "13. 當接聽電話或門鈴響時，我不會匆忙跑過去。",
+      "14. 我會避免走在凹凸不平的路面上。",
+      "15. 外出時，如果路況不佳我會尋求他人協助或使用輔具。",
+      "16. 起床時，我會先在床邊坐一會兒再站起來。",
+      "17. 我會避免穿著過長或容易絆倒的衣褲。",
+      "18. 當跨越障礙物（如門檻）時，我會特別小心抬高雙腳。",
+      "19. 走斜坡時，我會格外謹慎並放慢速度。",
+      "20. 當天氣惡劣（如大雨、強風）時，我會盡量減少外出。",
+      "21. 我在活動時會專注於當前的步伐，不做分心的事情。",
+      "22. 當我趕時間時，我會走得特別快。",
+      "23. 我會在光線昏暗的情況下摸黑走動。",
+      "24. 拿取高處物品時，我會隨便墊腳或站在不穩的椅子上。",
+      "25. 我會一邊走路一邊拿著很多東西，即使遮擋住視線。",
+      "26. 走樓梯時，即使有扶手我也不常去握。",
+      "27. 當有急事時，我會忽視地面濕滑直接走過去。",
+      "28. 我會主動保持家中的走道通暢無雜物。",
+      "29. 服用可能引起頭暈的藥物後，我會減少走動。",
+      "30. 我會依照自己的體能狀況調整日常活動節奏。"
+    ];
+
+    const iconFesItems = [
+      "穿衫褲",
+      "用浴缸沖涼",
+      "淋浴",
+      "外出購物",
+      "落樓梯",
+      "在家附近步行",
+      "（站在踏腳凳）拿取高過頭頂的東西",
+      "（站在椅上）拿取高過頭頂的東西",
+      "外出參加社交活動",
+      "更換電燈泡"
+    ];
+
+    // --- 全局狀態 ---
+    let fabAnswers = new Array(30).fill(null);
+    let currentFaBPage = 0; // 0, 1, 2
+    const QUESTIONS_PER_PAGE = 10;
+
+    let iconFesAnswers = new Array(10).fill(null);
+    let currentIconIndex = 0;
+    let summaryChartInstance = null;
+
+    // --- 1. FaB 分頁邏輯 ---
+    function renderFaBPage() {
+      const container = document.getElementById("fab-questions-list");
+      container.innerHTML = "";
+
+      const startIdx = currentFaBPage * QUESTIONS_PER_PAGE;
+      const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, fabQuestions.length);
+
+      document.getElementById("fab-page-badge").textContent = `第 ${currentFaBPage + 1} / 3 頁 (第 ${startIdx + 1} - ${endIdx} 題)`;
+
+      for (let i = startIdx; i < endIdx; i++) {
+        const itemDiv = document.createElement("div");
+        itemDiv.id = `fab-q-card-${i}`;
+        itemDiv.className = "p-5 bg-slate-50 rounded-2xl border-2 border-slate-200 space-y-4 transition-all duration-200";
+
+        const titleDiv = document.createElement("div");
+        titleDiv.className = "text-xl md:text-2xl font-bold text-slate-800 leading-snug";
+        titleDiv.textContent = fabQuestions[i];
+        itemDiv.appendChild(titleDiv);
+
+        const optionsGrid = document.createElement("div");
+        optionsGrid.className = "grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4";
+
+        const labels = ["從不", "有時", "經常", "總是"];
+        for (let score = 1; score <= 4; score++) {
+          const btn = document.createElement("button");
+          const isSelected = fabAnswers[i] === score;
+          
+          btn.className = `py-4 px-3 text-xl font-bold rounded-xl border-3 transition duration-150 flex items-center justify-center ${
+            isSelected 
+              ? "bg-[#007079] text-white border-[#004d53] ring-4 ring-[#007079]/30" 
+              : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+          }`;
+          
+          btn.innerHTML = `<span>${labels[score - 1]}</span>`;
+          btn.onclick = () => selectFabScore(i, score, optionsGrid, itemDiv);
+          optionsGrid.appendChild(btn);
+        }
+
+        itemDiv.appendChild(optionsGrid);
+        container.appendChild(itemDiv);
+      }
+
+      // 按鈕狀態控制
+      const prevBtn = document.getElementById("btn-fab-prev");
+      if (currentFaBPage === 0) {
+        prevBtn.classList.add("invisible");
+      } else {
+        prevBtn.classList.remove("invisible");
+      }
+
+      const nextBtn = document.getElementById("btn-fab-next");
+      if (currentFaBPage === 2) {
+        nextBtn.textContent = "進入下一階段：Icon-FES";
+      } else {
+        nextBtn.textContent = `下一頁 (第 ${currentFaBPage + 2} 頁)`;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectFabScore(qIndex, score, optionsGrid, cardElement) {
+      fabAnswers[qIndex] = score;
+
+      // 選取答案後移除漏答紅色高亮
+      if (cardElement) {
+        cardElement.classList.remove("border-red-500", "bg-red-50", "ring-4", "ring-red-200");
+        cardElement.classList.add("border-slate-200", "bg-slate-50");
+      }
+      
+      const buttons = optionsGrid.querySelectorAll("button");
+      buttons.forEach((btn, idx) => {
+        const currentBtnScore = idx + 1;
+        if (currentBtnScore === score) {
+          btn.className = "py-4 px-3 text-xl font-bold rounded-xl border-3 transition duration-150 flex items-center justify-center bg-[#007079] text-white border-[#004d53] ring-4 ring-[#007079]/30";
+        } else {
+          btn.className = "py-4 px-3 text-xl font-bold rounded-xl border-3 transition duration-150 flex items-center justify-center bg-white text-slate-700 border-slate-300 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function prevFaBPage() {
+      if (currentFaBPage > 0) {
+        currentFaBPage--;
+        renderFaBPage();
+      }
+    }
+
+    function nextFaBPage() {
+      const startIdx = currentFaBPage * QUESTIONS_PER_PAGE;
+      const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, fabQuestions.length);
+
+      let firstMissedIdx = -1;
+      let missedCount = 0;
+
+      // 檢查當前頁面是否有漏答
+      for (let i = startIdx; i < endIdx; i++) {
+        const card = document.getElementById(`fab-q-card-${i}`);
+        if (fabAnswers[i] === null) {
+          missedCount++;
+          if (firstMissedIdx === -1) {
+            firstMissedIdx = i;
+          }
+          if (card) {
+            card.classList.remove("border-slate-200", "bg-slate-50");
+            card.classList.add("border-red-500", "bg-red-50", "ring-4", "ring-red-200");
+          }
+        }
+      }
+
+      if (missedCount > 0) {
+        const missedCard = document.getElementById(`fab-q-card-${firstMissedIdx}`);
+        if (missedCard) {
+          missedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      if (currentFaBPage < 2) {
+        currentFaBPage++;
+        renderFaBPage();
+      } else {
+        showIconFesIntro();
+      }
+    }
+
+    // --- 2. Icon-FES 流程 (含指引頁) ---
+    function showIconFesIntro() {
+      document.getElementById("section-fab").classList.add("hidden");
+      document.getElementById("section-icon-fes").classList.add("hidden");
+      document.getElementById("section-icon-fes-intro").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToFaBFromIntro() {
+      document.getElementById("section-icon-fes-intro").classList.add("hidden");
+      document.getElementById("section-fab").classList.remove("hidden");
+      currentFaBPage = 2;
+      renderFaBPage();
+    }
+
+    function startIconFesQuestions() {
+      document.getElementById("section-icon-fes-intro").classList.add("hidden");
+      document.getElementById("section-icon-fes").classList.remove("hidden");
+      currentIconIndex = 0;
+      loadIconFesItem();
+    }
+
+    function loadIconFesItem() {
+      document.getElementById("icon-fes-progress").textContent = `第 ${currentIconIndex + 1} / 10 題`;
+      document.getElementById("icon-fes-question-title").textContent = `${currentIconIndex + 1}. ${iconFesItems[currentIconIndex]}`;
+
+      const container = document.getElementById("icon-fes-img-container");
+      container.innerHTML = `<img src="img${currentIconIndex + 1}.png" class="w-full h-full object-contain" onerror="this.parentElement.innerHTML='<span class=\\'text-slate-400 text-2xl font-bold\\'>[ ${iconFesItems[currentIconIndex]} 情境圖示 ]</span>'">`;
+
+      const currentScore = iconFesAnswers[currentIconIndex];
+      const cards = document.querySelectorAll(".scale-card");
+      cards.forEach((card, idx) => {
+        if (idx + 1 === currentScore) {
+          card.classList.add("border-[#007079]", "bg-[#e6f4f5]", "ring-4", "ring-[#007079]/30");
+          card.classList.remove("border-slate-200", "bg-white");
+        } else {
+          card.classList.remove("border-[#007079]", "bg-[#e6f4f5]", "ring-4", "ring-[#007079]/30");
+          card.classList.add("border-slate-200", "bg-white");
+        }
+      });
+
+      const prevBtn = document.getElementById("btn-prev-icon");
+      if (currentIconIndex === 0) {
+        prevBtn.textContent = "返回指引說明";
+      } else {
+        prevBtn.textContent = "上一題";
+      }
+
+      const nextBtn = document.getElementById("btn-next-icon");
+      nextBtn.textContent = currentIconIndex === 9 ? "完成評估並查看報告" : "下一題";
+      nextBtn.disabled = currentScore === null;
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectIconFesScore(score) {
+      iconFesAnswers[currentIconIndex] = score;
+      const cards = document.querySelectorAll(".scale-card");
+      cards.forEach((card, idx) => {
+        if (idx + 1 === score) {
+          card.classList.add("border-[#007079]", "bg-[#e6f4f5]", "ring-4", "ring-[#007079]/30");
+          card.classList.remove("border-slate-200", "bg-white");
+        } else {
+          card.classList.remove("border-[#007079]", "bg-[#e6f4f5]", "ring-4", "ring-[#007079]/30");
+          card.classList.add("border-slate-200", "bg-white");
+        }
+      });
+      document.getElementById("btn-next-icon").disabled = false;
+    }
+
+    function prevIconFes() {
+      if (currentIconIndex === 0) {
+        showIconFesIntro();
+      } else {
+        currentIconIndex--;
+        loadIconFesItem();
+      }
+    }
+
+    function nextIconFes() {
+      if (currentIconIndex < 9) {
+        currentIconIndex++;
+        loadIconFesItem();
+      } else {
+        renderSummary();
+      }
+    }
+
+    // --- 3. 評估結算與視覺化 ---
+    function renderSummary() {
+      document.getElementById("section-icon-fes").classList.add("hidden");
+      document.getElementById("section-summary").classList.remove("hidden");
+
+      // 計算 FaB 分數 (22~27 題反向處理)
+      let fabFinalScores = [];
+      let fabTotal = 0;
+
+      fabAnswers.forEach((raw, idx) => {
+        let finalScore = raw;
+        if (idx >= 21 && idx <= 26) {
+          finalScore = 5 - raw;
+        }
+        fabFinalScores.push(finalScore);
+        fabTotal += finalScore;
+      });
+
+      // 計算 Icon-FES 分數
+      let iconFesTotal = iconFesAnswers.reduce((sum, val) => sum + val, 0);
+
+      document.getElementById("summary-fab-score").textContent = `${fabTotal} / 120`;
+      document.getElementById("summary-icon-score").textContent = `${iconFesTotal} / 40`;
+
+      // 組裝全英文純文字報告
+      const today = new Date().toISOString().split('T')[0];
+      let text = `[FALL RISK ASSESSMENT REPORT]\n`;
+      text += `Date: ${today}\n`;
+      text += `==========================================\n\n`;
+
+      text += `1. Falls Behavioral Scale (FaB)\n`;
+      text += `Total Score: ${fabTotal} / 120\n`;
+      text += `Scores per item:\n`;
+      fabFinalScores.forEach((score, idx) => {
+        text += `Q${idx + 1}: ${score}\n`;
+      });
+
+      text += `\n------------------------------------------\n\n`;
+
+      text += `2. Iconographical Fall Efficacy Scale (Icon-FES)\n`;
+      text += `Total Score: ${iconFesTotal} / 40\n`;
+      text += `Scores per item:\n`;
+      iconFesAnswers.forEach((score, idx) => {
+        text += `Q${idx + 1}: ${score}\n`;
+      });
+
+      document.getElementById("summary-text-box").value = text;
+
+      renderChart(fabTotal, iconFesTotal);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderChart(fabScore, iconScore) {
+      const ctx = document.getElementById('summaryBarChart').getContext('2d');
+      if (summaryChartInstance) {
+        summaryChartInstance.destroy();
+      }
+
+      const fabRatio = Math.round((fabScore / 120) * 100);
+      const iconRatio = Math.round((iconScore / 40) * 100);
+
+      summaryChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['FaB 防跌指數', 'Icon-FES 擔心指數'],
+          datasets: [{
+            label: '得分百分比 (%)',
+            data: [fabRatio, iconRatio],
+            backgroundColor: ['#007079', '#d97706'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function(value) { return value + '%'; },
+                font: { size: 14 }
+              }
+            },
+            x: {
+              ticks: { font: { size: 14, weight: 'bold' } }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return ` 得分率: ${context.parsed.y}%`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function copySummaryToClipboard() {
+      const textarea = document.getElementById("summary-text-box");
+      textarea.select();
+      navigator.clipboard.writeText(textarea.value).then(() => {
+        alert("已成功複製英文評估結果至剪貼簿！");
+      }).catch(() => {
+        alert("複製失敗，請手動全選複製。");
+      });
+    }
+
+    function restartAssessment() {
+      if (confirm("確定要重設並重新開始評估嗎？")) {
+        fabAnswers = new Array(30).fill(null);
+        iconFesAnswers = new Array(10).fill(null);
+        currentFaBPage = 0;
+        currentIconIndex = 0;
+
+        document.getElementById("section-summary").classList.add("hidden");
+        document.getElementById("section-icon-fes-intro").classList.add("hidden");
+        document.getElementById("section-icon-fes").classList.add("hidden");
+        document.getElementById("section-fab").classList.remove("hidden");
+        renderFaBPage();
+      }
+    }
+
+    // 初始化啟動
+    renderFaBPage();
+  </script>
+</body>
+</html>
